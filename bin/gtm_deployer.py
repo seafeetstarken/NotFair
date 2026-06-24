@@ -101,6 +101,23 @@ def deploy_gtm_container(tenant_name=None, account_id=None, container_id=None, p
     
     print(f"  - Carregados do Template: {len(template_variables)} variáveis, {len(template_triggers)} acionadores, {len(template_tags)} tags.")
     
+    # 2b. Substituir Pixel ID dinâmico do tenant se disponível
+    pixel_id = None
+    if tenant_name:
+        try:
+            pixel_id = config.get("platforms", {}).get("meta_ads", {}).get("pixel_id")
+        except Exception:
+            pass
+            
+    if pixel_id:
+        print(f"[*] Injetando Pixel ID '{pixel_id}' do tenant '{tenant_name}' nas variáveis...")
+        for var in template_variables:
+            if var.get("name") == "Meta Pixel ID":
+                for param in var.get("parameter", []):
+                    if param.get("key") == "value":
+                        param["value"] = str(pixel_id)
+                        print(f"  [ OK ] Variável 'Meta Pixel ID' atualizada com: {pixel_id}")
+    
     # 3. Listar recursos existentes no Workspace (para limpeza e prevenção de duplicatas)
     print("[*] Mapeando recursos existentes no Workspace...")
     existing_vars = service.accounts().containers().workspaces().variables().list(parent=workspace_path).execute().get("variable", [])
@@ -111,21 +128,55 @@ def deploy_gtm_container(tenant_name=None, account_id=None, container_id=None, p
     existing_triggers_by_name = {t.get("name"): t for t in existing_triggers}
     existing_tags_by_name = {t.get("name"): t for t in existing_tags}
     
+    # 3b. Limpar Recursos Existentes que serão implantados (na ordem reversa de dependência)
+    print("\n--- [ LIMPANDO RECURSOS ANTES DA IMPLANTAÇÃO ] ---")
+    import time
+    
+    # 1. Deletar Tags existentes que estão no template
+    for tag in template_tags:
+        name = tag.get("name")
+        if name in existing_tags_by_name:
+            t_path = existing_tags_by_name[name].get("path")
+            print(f"  [-] Removendo tag existente: '{name}'")
+            try:
+                service.accounts().containers().workspaces().tags().delete(path=t_path).execute()
+                time.sleep(1.5)
+            except Exception as e:
+                print(f"  [AVISO] Falha ao remover tag '{name}': {e}")
+                
+    # 2. Deletar Acionadores existentes que estão no template
+    for trig in template_triggers:
+        name = trig.get("name")
+        if name in existing_triggers_by_name:
+            t_path = existing_triggers_by_name[name].get("path")
+            print(f"  [-] Removendo acionador existente: '{name}'")
+            try:
+                service.accounts().containers().workspaces().triggers().delete(path=t_path).execute()
+                time.sleep(1.5)
+            except Exception as e:
+                print(f"  [AVISO] Falha ao remover acionador '{name}': {e}")
+                
+    # 3. Deletar Variáveis existentes que estão no template
+    for var in template_variables:
+        name = var.get("name")
+        if name in existing_vars_by_name:
+            v_path = existing_vars_by_name[name].get("path")
+            print(f"  [-] Removendo variável existente: '{name}'")
+            try:
+                service.accounts().containers().workspaces().variables().delete(path=v_path).execute()
+                time.sleep(1.5)
+            except Exception as e:
+                print(f"  [AVISO] Falha ao remover variável '{name}': {e}")
+
     # 4. Implantar Variáveis
     print("\n--- [ PROGRAMANDO VARIÁVEIS ] ---")
     var_allowed = ["name", "type", "parameter", "notes"]
     for var in template_variables:
         name = var.get("name")
         cleaned_body = clean_payload(var, var_allowed)
-        
-        # Se já existir, removemos primeiro para garantir a atualização limpa
-        if name in existing_vars_by_name:
-            v_path = existing_vars_by_name[name].get("path")
-            print(f"  [-] Removendo variável existente: '{name}'")
-            service.accounts().containers().workspaces().variables().delete(path=v_path).execute()
-            
         print(f"  [+] Criando variável: '{name}'")
         service.accounts().containers().workspaces().variables().create(parent=workspace_path, body=cleaned_body).execute()
+        time.sleep(1.5)
         
     # 5. Implantar Acionadores (Triggers)
     print("\n--- [ PROGRAMANDO ACIONADORES ] ---")
@@ -136,14 +187,9 @@ def deploy_gtm_container(tenant_name=None, account_id=None, container_id=None, p
         old_id = trig.get("triggerId")
         name = trig.get("name")
         cleaned_body = clean_payload(trig, trig_allowed)
-        
-        if name in existing_triggers_by_name:
-            t_path = existing_triggers_by_name[name].get("path")
-            print(f"  [-] Removendo acionador existente: '{name}'")
-            service.accounts().containers().workspaces().triggers().delete(path=t_path).execute()
-            
         print(f"  [+] Criando acionador: '{name}'")
         new_trig = service.accounts().containers().workspaces().triggers().create(parent=workspace_path, body=cleaned_body).execute()
+        time.sleep(1.5)
         new_id = new_trig.get("triggerId")
         trigger_id_map[old_id] = new_id
         print(f"      - ID Mapeado: {old_id} -> {new_id}")
@@ -167,14 +213,9 @@ def deploy_gtm_container(tenant_name=None, account_id=None, container_id=None, p
                 
         tag["firingTriggerId"] = new_firing_triggers
         cleaned_body = clean_payload(tag, tag_allowed)
-        
-        if name in existing_tags_by_name:
-            t_path = existing_tags_by_name[name].get("path")
-            print(f"  [-] Removendo tag existente: '{name}'")
-            service.accounts().containers().workspaces().tags().delete(path=t_path).execute()
-            
         print(f"  [+] Criando tag: '{name}' (Disparadores: {new_firing_triggers})")
         service.accounts().containers().workspaces().tags().create(parent=workspace_path, body=cleaned_body).execute()
+        time.sleep(1.5)
         
     print("\n[ OK ] Implantação concluída com sucesso no workspace!")
     
@@ -187,7 +228,7 @@ def deploy_gtm_container(tenant_name=None, account_id=None, container_id=None, p
             "description": "Tagging automático para GA4/Enhanced Conversions gerado programaticamente via NotFair."
         }
         try:
-            ver_res = service.accounts().containers().workspaces().create_version(parent=workspace_path, body=version_body).execute()
+            ver_res = service.accounts().containers().workspaces().create_version(path=workspace_path, body=version_body).execute()
             container_version = ver_res.get("containerVersion", {})
             version_id = container_version.get("containerVersionId")
             version_path = container_version.get("path")

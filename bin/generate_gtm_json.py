@@ -59,6 +59,18 @@ def generate_gtm_json():
                 }
             ]
         },
+        # ID do Meta Pixel (Constante)
+        {
+            "name": "Meta Pixel ID",
+            "type": "c",
+            "parameter": [
+                {
+                    "type": "template",
+                    "key": "value",
+                    "value": "2140873999801508"
+                }
+            ]
+        },
         # Variáveis da Camada de Dados (dlv - Data Layer Variable)
         {
             "name": "dlv - page_path",
@@ -228,7 +240,7 @@ def generate_gtm_json():
             "name": "GA4 - Evento - Virtual Pageview",
             "type": "gaawe",
             "parameter": [
-                {"type": "template", "key": "measurementId", "value": "{{GA4 Measurement ID}}"},
+                {"type": "template", "key": "measurementIdOverride", "value": "{{GA4 Measurement ID}}"},
                 {"type": "template", "key": "eventName", "value": "page_view"},
                 {
                     "type": "list",
@@ -253,7 +265,7 @@ def generate_gtm_json():
             "name": "GA4 - Evento - CTA Click",
             "type": "gaawe",
             "parameter": [
-                {"type": "template", "key": "measurementId", "value": "{{GA4 Measurement ID}}"},
+                {"type": "template", "key": "measurementIdOverride", "value": "{{GA4 Measurement ID}}"},
                 {"type": "template", "key": "eventName", "value": "click_cta"},
                 {
                     "type": "list",
@@ -278,7 +290,7 @@ def generate_gtm_json():
             "name": "GA4 - Evento - Lead Success",
             "type": "gaawe",
             "parameter": [
-                {"type": "template", "key": "measurementId", "value": "{{GA4 Measurement ID}}"},
+                {"type": "template", "key": "measurementIdOverride", "value": "{{GA4 Measurement ID}}"},
                 {"type": "template", "key": "eventName", "value": "generate_lead"}
             ],
             "firingTriggerId": ["103"]
@@ -289,7 +301,7 @@ def generate_gtm_json():
             "name": "GA4 - Evento - WhatsApp Click",
             "type": "gaawe",
             "parameter": [
-                {"type": "template", "key": "measurementId", "value": "{{GA4 Measurement ID}}"},
+                {"type": "template", "key": "measurementIdOverride", "value": "{{GA4 Measurement ID}}"},
                 {"type": "template", "key": "eventName", "value": "whatsapp_contact"},
                 {
                     "type": "list",
@@ -303,6 +315,174 @@ def generate_gtm_json():
                 }
             ],
             "firingTriggerId": ["104"]
+        },
+        # Google Ads: Linker de Conversão
+        {
+            "tagId": "206",
+            "name": "Google Ads - Conversion Linker",
+            "type": "cl",
+            "parameter": [
+                {"type": "template", "key": "enableCrossDomain", "value": "false"}
+            ],
+            "firingTriggerId": ["2147479553"] # All Pages
+        },
+        # Google Ads: Conversão - Lead Site
+        {
+            "tagId": "207",
+            "name": "Google Ads - Conversão - Lead Site",
+            "type": "awct",
+            "parameter": [
+                {"type": "template", "key": "conversionId", "value": "16816060380"},
+                {"type": "template", "key": "conversionLabel", "value": "agZ7CIS708QcENzvwtI-"},
+                {"type": "template", "key": "enableConversionLinker", "value": "true"}
+            ],
+            "firingTriggerId": ["103"] # Custom - Lead Submit Success
+        },
+        # Google Ads: Conversão - Lead WhatsApp
+        {
+            "tagId": "208",
+            "name": "Google Ads - Conversão - Lead WhatsApp",
+            "type": "awct",
+            "parameter": [
+                {"type": "template", "key": "conversionId", "value": "16816060380"},
+                {"type": "template", "key": "conversionLabel", "value": "SqhECODYwbwcENzvwtI-"},
+                {"type": "template", "key": "enableConversionLinker", "value": "true"}
+            ],
+            "firingTriggerId": ["104"] # Custom - WhatsApp Click
+        },
+        # Google Ads: Conversão - Contato
+        {
+            "tagId": "209",
+            "name": "Google Ads - Conversão - Contato",
+            "type": "awct",
+            "parameter": [
+                {"type": "template", "key": "conversionId", "value": "16816060380"},
+                {"type": "template", "key": "conversionLabel", "value": "w_oqCOje0LwcENzvwtI-"},
+                {"type": "template", "key": "enableConversionLinker", "value": "true"}
+            ],
+            "firingTriggerId": ["104"] # Custom - WhatsApp Click
+        },
+        # Meta Pixel: Código Base
+        {
+            "tagId": "210",
+            "name": "Meta Pixel - Base Code",
+            "type": "html",
+            "parameter": [
+                {
+                    "type": "template",
+                    "key": "html",
+                    "value": (
+                        "<script>\n"
+                        "  !function(f,b,e,v,n,t,s)\n"
+                        "  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?\n"
+                        "  n.callMethod.apply(n,arguments):n.queue.push(arguments)};\n"
+                        "  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';\n"
+                        "  n.queue=[];t=b.createElement(e);t.async=!0;\n"
+                        "  t.src=v;s=b.getElementsByTagName(e)[0];\n"
+                        "  s.parentNode.insertBefore(t,s)}(window, document,'script',\n"
+                        "  'https://connect.facebook.net/en_US/fbevents.js');\n"
+                        "  fbq('init', '{{Meta Pixel ID}}');\n"
+                        "</script>\n"
+                        "<noscript>\n"
+                        "  <img height=\"1\" width=\"1\" style=\"display:none\" src=\"https://www.facebook.com/tr?id={{Meta Pixel ID}}&ev=PageView&noscript=1\"/>\n"
+                        "</noscript>"
+                    )
+                },
+                {
+                    "type": "boolean",
+                    "key": "supportDocumentWrite",
+                    "value": "false"
+                }
+            ],
+            "firingTriggerId": ["2147479553"] # All Pages
+        },
+        # Meta Pixel: Evento - PageView (Virtual Pageview para SPA)
+        {
+            "tagId": "211",
+            "name": "Meta Pixel - Evento - PageView",
+            "type": "html",
+            "parameter": [
+                {
+                    "type": "template",
+                    "key": "html",
+                    "value": (
+                        "<script>\n"
+                        "  if (window.fbq) {\n"
+                        "    fbq('track', 'PageView');\n"
+                        "  }\n"
+                        "</script>"
+                    )
+                },
+                {
+                    "type": "boolean",
+                    "key": "supportDocumentWrite",
+                    "value": "false"
+                }
+            ],
+            "firingTriggerId": ["101"] # Custom - Virtual Pageview
+        },
+        # Meta Pixel: Evento - Lead Success (Advanced Matching)
+        {
+            "tagId": "212",
+            "name": "Meta Pixel - Evento - Lead Success",
+            "type": "html",
+            "parameter": [
+                {
+                    "type": "template",
+                    "key": "html",
+                    "value": (
+                        "<script>\n"
+                        "  if (window.fbq) {\n"
+                        "    var userData = {};\n"
+                        "    if ('{{dlv - user_data.email}}') userData.em = '{{dlv - user_data.email}}'.toLowerCase().trim();\n"
+                        "    if ('{{dlv - user_data.phone}}') userData.ph = '{{dlv - user_data.phone}}'.replace(/\\D/g, '');\n"
+                        "    if ('{{dlv - user_data.name}}') {\n"
+                        "      var name = '{{dlv - user_data.name}}'.trim().toLowerCase();\n"
+                        "      var parts = name.split(' ');\n"
+                        "      userData.fn = parts[0];\n"
+                        "      if (parts.length > 1) userData.ln = parts.slice(1).join(' ');\n"
+                        "    }\n"
+                        "    fbq('init', '{{Meta Pixel ID}}', userData);\n"
+                        "    fbq('track', 'Lead');\n"
+                        "  }\n"
+                        "</script>"
+                    )
+                },
+                {
+                    "type": "boolean",
+                    "key": "supportDocumentWrite",
+                    "value": "false"
+                }
+            ],
+            "firingTriggerId": ["103"] # Custom - Lead Submit Success
+        },
+        # Meta Pixel: Evento - WhatsApp Click (Contato)
+        {
+            "tagId": "213",
+            "name": "Meta Pixel - Evento - WhatsApp Click",
+            "type": "html",
+            "parameter": [
+                {
+                    "type": "template",
+                    "key": "html",
+                    "value": (
+                        "<script>\n"
+                        "  if (window.fbq) {\n"
+                        "    fbq('track', 'Contact', {\n"
+                        "      content_name: 'WhatsApp Click',\n"
+                        "      content_category: 'Lead Acquisition'\n"
+                        "    });\n"
+                        "  }\n"
+                        "</script>"
+                    )
+                },
+                {
+                    "type": "boolean",
+                    "key": "supportDocumentWrite",
+                    "value": "false"
+                }
+            ],
+            "firingTriggerId": ["104"] # Custom - WhatsApp Click
         }
     ]
     
