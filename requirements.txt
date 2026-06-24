@@ -1,3 +1,5 @@
 google-auth>=2.0.0
 google-auth-httplib2>=0.2.0
 requests>=2.28.0
+firebase-admin
+google-api-python-client

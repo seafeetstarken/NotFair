@@ -1,0 +1,34 @@
+{
+  "folders": [
+    {
+      "name": "Core - Design System",
+      "path": "../core/realizzati-design-system"
+    },
+    {
+      "name": "Core - Lead Capture",
+      "path": "../core/real-lead-capture"
+    },
+    {
+      "name": "Skill - Awesome Skills",
+      "path": "../skills/antigravity-awesome-skills"
+    },
+    {
+      "name": "Skill - sd-tailwindv4",
+      "path": "../skills/sd-tailwindv4"
+    },
+    {
+      "name": "Skill - NotFair",
+      "path": "../skills/NotFair"
+    },
+    {
+      "name": "Skill - Starlight",
+      "path": "../skills/starlight"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/.git": true,
+      "**/node_modules": false
+    }
+  }
+}

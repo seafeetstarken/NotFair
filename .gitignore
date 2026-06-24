@@ -39,3 +39,11 @@ service-account*.json
 
 # Logs
 log/
+*.log
+
+# Dependency and build caches
+node_modules/
+dist/
+build/
+.cache/
+.turbo/

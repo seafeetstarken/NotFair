@@ -1,0 +1,47 @@
+{
+  "tenant": {
+    "name": "Cliente Exemplo",
+    "slug": "cliente_exemplo",
+    "domain": "https://www.clienteexemplo.com.br",
+    "industry": "Varejo / Alto Padrão"
+  },
+  "platforms": {
+    "google_ads": {
+      "customer_id": "123-456-7890",
+      "mcp_server_url": "https://notfair.co/api/mcp/google_ads"
+    },
+    "meta_ads": {
+      "ad_account_id": "act_1234567890",
+      "pixel_id": "1234567890",
+      "mcp_server_url": "https://notfair.co/api/mcp/meta_ads"
+    },
+    "google_search_console": {
+      "site_url": "sc-domain:clienteexemplo.com.br",
+      "mcp_server_url": "https://notfair.co/api/mcp/google_search_console"
+    }
+  },
+  "lead_qualification": {
+    "min_deal_value": 15000.0,
+    "target_locations": [
+      "São Paulo - SP",
+      "Campinas - SP"
+    ],
+    "disqualified_keywords": [
+      "grátis",
+      "barato",
+      "usado"
+    ]
+  },
+  "brand_identity": {
+    "tone_of_voice": "Sophisticated & Professional",
+    "tone_file_path": "skills-custom/tone_rules.md",
+    "brand_colors": {
+      "primary": "#1A1A1A",
+      "secondary": "#D4AF37"
+    }
+  },
+  "ai_routing": {
+    "default_model": "gemini-1.5-pro",
+    "temperature": 0.3
+  }
+}
