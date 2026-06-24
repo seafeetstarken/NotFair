@@ -1,6 +1,11 @@
 import time
 import sys
+import io
 from pathlib import Path
+
+# Força stdout para UTF-8 para evitar UnicodeEncodeError no terminal do Windows (cp1252)
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
 
 # Ajustar sys.path para importar o cloud_gateway
 sys.path.append(str(Path(__file__).parent))
@@ -66,42 +71,85 @@ def list_leads(tenant_name=None):
         print(format_lead(doc_id, lead_data))
     print("=" * 60)
 
-def watch_leads():
+def watch_leads(interval_seconds=5):
     """
-    Abre um escutador em tempo real (Snapshot Listener) na coleção 'leads'.
-    Imprime novos leads no console à medida que são cadastrados.
-    """
-    db = init_firebase()
+    Monitora novos leads via polling da REST API do Firestore a cada N segundos.
     
-    print("[*] Iniciando escutador em tempo real (Real-time Watch) para leads...")
+    Usa polling em vez de on_snapshot (gRPC streaming) para evitar o erro
+    'Regional Access Boundary FAILED_PRECONDITION' em ambientes com restrições
+    de acesso de Service Account no GCP.
+    
+    Parâmetros:
+        interval_seconds: Intervalo de polling em segundos (padrão: 5s).
+    """
+    import requests as _requests
+    
+    FIRESTORE_REST_URL = (
+        "https://firestore.googleapis.com/v1/projects/seafeet-starken-core"
+        "/databases/(default)/documents/leads"
+        "?key=AIzaSyBzrCiUVyrbutrgwBHcxPf2mWIjWqOqBGA"
+    )
+    
+    print(f"[*] Iniciando monitoramento de leads via polling REST (intervalo: {interval_seconds}s)...")
     print("[*] Aguardando novos leads no site... Pressione Ctrl+C para encerrar.\n")
     
-    # Callback chamado a cada alteração na coleção
-    def on_snapshot(col_snapshot, changes, read_time):
-        for change in changes:
-            # Rastreia apenas novos documentos adicionados a partir do início do script
-            if change.type.name == 'ADDED':
-                doc = change.document
-                data = doc.to_dict()
-                
-                # Exibe o novo lead recebido
-                print("\n🔔 NOVO LEAD CAPTURADO NA NUVEM EM TEMPO REAL!")
-                print("=" * 60)
-                print(format_lead(doc.id, data))
-                print("Aguardando próximo lead...")
-                
-    col_query = db.collection("leads")
-    
-    # Inicializa o escutador
-    query_watch = col_query.on_snapshot(on_snapshot)
-    
-    # Mantém o script rodando
+    known_ids = set()
+    first_run = True
+
+    def fetch_leads_rest():
+        """Busca todos os documentos da coleção 'leads' via REST API."""
+        try:
+            resp = _requests.get(FIRESTORE_REST_URL, timeout=10)
+            if resp.status_code != 200:
+                print(f"[ERRO] REST API retornou {resp.status_code}: {resp.text[:200]}")
+                return []
+            data = resp.json()
+            return data.get("documents", [])
+        except _requests.RequestException as e:
+            print(f"[ERRO] Falha na requisição REST: {e}")
+            return []
+
+    def parse_doc(doc):
+        """Extrai o ID e os campos de um documento REST."""
+        doc_id = doc.get("name", "").split("/")[-1]
+        fields = doc.get("fields", {})
+        return doc_id, {
+            "name":      fields.get("name",      {}).get("stringValue", "N/A"),
+            "email":     fields.get("email",     {}).get("stringValue", "N/A"),
+            "phone":     fields.get("phone",     {}).get("stringValue", "N/A"),
+            "message":   fields.get("message",   {}).get("stringValue", ""),
+            "tenant":    fields.get("tenant",    {}).get("stringValue", "N/A"),
+            "createdAt": fields.get("createdAt", {}).get("stringValue", "N/A"),
+        }
+
     try:
         while True:
-            time.sleep(1)
+            docs = fetch_leads_rest()
+            current_ids = set()
+
+            for doc in docs:
+                doc_id, lead_data = parse_doc(doc)
+                current_ids.add(doc_id)
+
+                if first_run:
+                    # Na primeira rodada, apenas registra os IDs existentes sem exibir
+                    known_ids.add(doc_id)
+                elif doc_id not in known_ids:
+                    # Novo lead detectado
+                    known_ids.add(doc_id)
+                    print("\n[>>> NOVO LEAD CAPTURADO NA NUVEM EM TEMPO REAL! <<<]")
+                    print("=" * 60)
+                    print(format_lead(doc_id, lead_data))
+                    print(f"[*] Aguardando proximo lead (polling a cada {interval_seconds}s)...")
+
+            if first_run:
+                print(f"[*] {len(known_ids)} leads pre-existentes carregados. Monitorando novos...")
+                first_run = False
+
+            time.sleep(interval_seconds)
+
     except KeyboardInterrupt:
-        print("\n[*] Encerrando escutador em tempo real.")
-        query_watch.unsubscribe()
+        print("\n[*] Encerrando monitoramento de leads.")
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
