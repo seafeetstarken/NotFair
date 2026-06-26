@@ -47,10 +47,25 @@ def do_run(tenant_name, skill_name, extra_args):
     general_skill_dir = AAS_SKILLS_DIR / skill_name
     
     # 3. Local Dispatcher (NotFair skills)
-    notfair_subdirs = ["google-ads", "meta-ads", "seo", "gemini"]
+    mapped_skill_name = skill_name
+    specific_subdir = None
+    if skill_name == "meta-ads-audit":
+        specific_subdir = "meta-ads"
+        mapped_skill_name = "audit"
+    elif skill_name == "google-ads-audit":
+        specific_subdir = "google-ads"
+        mapped_skill_name = "audit"
+    elif skill_name == "meta-ads":
+        specific_subdir = "meta-ads"
+        mapped_skill_name = "manage"
+    elif skill_name == "google-ads":
+        specific_subdir = "google-ads"
+        mapped_skill_name = "manage"
+
+    notfair_subdirs = [specific_subdir] if specific_subdir else ["google-ads", "meta-ads", "seo", "gemini"]
     notfair_skill_dir = None
     for subdir in notfair_subdirs:
-        test_dir = NOTFAIR_ROOT / subdir / skill_name
+        test_dir = NOTFAIR_ROOT / subdir / mapped_skill_name
         if test_dir.exists():
             notfair_skill_dir = test_dir
             break
